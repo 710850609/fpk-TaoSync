@@ -170,6 +170,9 @@ echo "开始打包 TaoSync.fpk"
 if command -v fnpack >/dev/null 2>&1; then
     echo "使用系统已安装的 fnpack $(fnpack | grep Version) 进行打包"
     fnpack build --directory TaoSync/ || { echo "打包失败"; exit 1; }
+elif [ -x ./fnpack ]; then
+    echo "使用本地 fnpack 进行打包"
+    ./fnpack build --directory TaoSync || { echo "打包失败"; exit 1; }
 else
     echo "使用本地 fnpack 脚本进行打包"
     ./fnpack.sh build --directory TaoSync || { echo "打包失败"; exit 1; }
