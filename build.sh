@@ -1,7 +1,8 @@
-build_version=10
+build_version=11
 app_version=$(curl -s https://api.github.com/repos/dr34m-cn/taosync/releases/latest | jq -r .tag_name | sed 's/^v//')
 echo "taosync 版本 ${app_version}"
 #app_version="0.3.3-pre"
+fnpack_url="https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64"
 
 declare -A PARAMS
 
@@ -167,16 +168,28 @@ sed -i "s|^[[:space:]]*os_min_version[[:space:]]*=.*|os_min_version=${os_min_ver
 echo "设置 manifest 的 os_min_version 为: ${os_min_version}"
 
 echo "开始打包 TaoSync.fpk"
-if command -v fnpack >/dev/null 2>&1; then
-    echo "使用系统已安装的 fnpack $(fnpack | grep Version) 进行打包"
-    fnpack build --directory TaoSync/ || { echo "打包失败"; exit 1; }
-elif [ -x ./fnpack ]; then
-    echo "使用本地 fnpack 进行打包"
-    ./fnpack build --directory TaoSync || { echo "打包失败"; exit 1; }
-else
-    echo "使用本地 fnpack 脚本进行打包"
-    ./fnpack.sh build --directory TaoSync || { echo "打包失败"; exit 1; }
+# 检查签名证书与密钥文件是否存在，缺失则中止
+if [ ! -f "./developer.key" ] || [ ! -f "./developer.crt" ]; then
+    echo "错误：缺少签名文件 ./developer.key 或 ./developer.crt"
+    exit 1
 fi
+
+# 当前目录没有 fnpack 可执行文件时，下载并重命名为 fnpack
+if [ ! -x "./fnpack" ]; then
+    echo "未找到本地 fnpack，开始下载: ${fnpack_url}"
+    wget -O "fnpack" "${fnpack_url}"
+    if [ ! -f "./fnpack" ]; then
+        echo "下载 fnpack 失败"
+        exit 1
+    fi
+    chmod +x "./fnpack"
+fi
+
+# 导入签名证书
+./fnpack cert import -key ./developer.key -crt ./developer.crt
+
+# 打包生成 TaoSync.fpk（appname 即产物文件名）
+./fnpack build --directory TaoSync/ || { echo "打包失败"; exit 1; }
 
 fpk_name="TaoSync-${fpk_version}-${arch}.fpk"
 rm -f "${fpk_name}"

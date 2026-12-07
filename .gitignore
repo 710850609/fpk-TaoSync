@@ -4,3 +4,4 @@ TaoSync/app/server/*
 taosync.zip
 *.fpk
 build_tmp
+developer.*
